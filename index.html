@@ -1,0 +1,175 @@
+<!DOCTYPE html> 
+ <html lang="zh-CN"> 
+ <head> 
+     <meta charset="UTF-8"> 
+     <meta name="viewport" content="width=device-width, initial-scale=1.0"> 
+     <title>V-Dolphin | ASR 智能融合标注工作台</title> 
+     <script src="https://cdn.tailwindcss.com"></script> 
+     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet"> 
+     <style> 
+         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap'); 
+         body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: #e2e8f0; } 
+         .waveform-bg { background: linear-gradient(90deg, #1e293b 0%, #334155 50%, #1e293b 100%); position: relative; height: 60px; overflow: hidden; } 
+         .waveform-bar { width: 3px; background: #3b82f6; margin: 0 1px; border-radius: 2px; transition: height 0.3s ease; } 
+         .diff-widget { display: inline-flex; align-items: center; background: #1e293b; border: 1px solid #3b82f6; border-radius: 6px; padding: 2px 8px; margin: 0 4px; cursor: pointer; transition: all 0.2s; position: relative; top: -2px;} 
+         .diff-widget:hover { border-color: #60a5fa; box-shadow: 0 0 10px rgba(59, 130, 246, 0.3); } 
+         .diff-widget.selected { border-color: #10b981; background: #064e3b; } 
+         .diff-option { padding: 4px 8px; border-radius: 4px; font-size: 0.9rem; margin-right: 4px; } 
+         .diff-option:hover { background: #334155; } 
+         .risk-highlight { background-color: rgba(239, 68, 68, 0.2); border-bottom: 2px solid #ef4444; } 
+         .manual-input { background: #0f172a; border-bottom: 1px solid #3b82f6; outline: none; padding: 0 4px; min-width: 60px; } 
+         .grading-btn { transition: all 0.2s; } 
+         .grading-btn.active { background-color: #f59e0b; border-color: #f59e0b; color: #000; font-weight: bold; } 
+     </style> 
+ </head> 
+ <body class="p-6"> 
+ 
+     <header class="flex justify-between items-center mb-8 border-b border-slate-700 pb-4"> 
+         <div class="flex items-center gap-4"> 
+             <h1 class="text-2xl font-bold text-blue-400 italic">V-DOLPHIN</h1> 
+             <span class="text-sm bg-slate-800 px-3 py-1 rounded text-slate-400 font-mono">Task ID: ASR_2026_0130</span> 
+         </div> 
+         <div class="flex items-center gap-6"> 
+             <div class="text-sm"> 
+                 <span class="text-slate-500">标注模式:</span> 
+                 <span class="text-blue-400 font-semibold ml-1">智能决策模式 (Smart-Flow)</span> 
+             </div> 
+             <button class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-semibold transition shadow-lg shadow-blue-900/20"> 
+                 提交任务 (Enter) 
+             </button> 
+         </div> 
+     </header> 
+ 
+     <main class="grid grid-cols-12 gap-8"> 
+         
+         <section class="col-span-4 space-y-6"> 
+             <div class="bg-slate-800 rounded-xl p-6 shadow-2xl border border-slate-700"> 
+                 <div class="flex justify-between items-center mb-4"> 
+                     <span class="text-xs font-bold uppercase tracking-wider text-slate-500">音频信息轨道</span> 
+                     <span class="text-xs font-mono text-blue-400">00:08 / 00:30</span> 
+                 </div> 
+                 <div class="waveform-bg flex items-center justify-center rounded mb-4" id="waveform"> 
+                     </div> 
+                 <div class="flex justify-center gap-6"> 
+                     <button class="text-slate-400 hover:text-white"><i class="fas fa-backward-step fa-xl"></i></button> 
+                     <button id="playBtn" class="bg-blue-500 text-white w-12 h-12 rounded-full flex items-center justify-center hover:bg-blue-400"><i class="fas fa-play fa-xl"></i></button> 
+                     <button class="text-slate-400 hover:text-white"><i class="fas fa-forward-step fa-xl"></i></button> 
+                 </div> 
+             </div> 
+ 
+             <div class="bg-slate-800 rounded-xl p-6 border border-slate-700"> 
+                 <h3 class="text-sm font-bold text-slate-400 mb-4 uppercase">1. 信道环境定级 (强制)</h3> 
+                 <div class="grid grid-cols-5 gap-2"> 
+                     <button class="grading-btn border border-slate-600 rounded p-2 text-xs flex flex-col items-center gap-1" onclick="setGrade(1, this)">L1<span>清晰</span></button> 
+                     <button class="grading-btn border border-slate-600 rounded p-2 text-xs flex flex-col items-center gap-1" onclick="setGrade(2, this)">L2<span>日常</span></button> 
+                     <button class="grading-btn border border-slate-600 rounded p-2 text-xs flex flex-col items-center gap-1 active" onclick="setGrade(3, this)">L3<span>强背景音</span></button> 
+                     <button class="grading-btn border border-slate-600 rounded p-2 text-xs flex flex-col items-center gap-1" onclick="setGrade(4, this)">L4<span>极端干扰</span></button> 
+                     <button class="grading-btn border border-slate-600 rounded p-2 text-xs flex flex-col items-center gap-1" onclick="setGrade(5, this)">L5<span>无法识别</span></button> 
+                 </div> 
+                 <div class="mt-4 p-3 bg-slate-900 rounded text-xs text-amber-500 italic"> 
+                     <i class="fas fa-info-circle mr-1"></i> 当前检测到 BGM 能量较高，系统建议定级 L3。 
+                 </div> 
+             </div> 
+         </section> 
+ 
+         <section class="col-span-8 bg-slate-800 rounded-xl border border-slate-700 shadow-2xl flex flex-col"> 
+             <div class="p-4 border-b border-slate-700 flex justify-between items-center bg-slate-800/50 sticky top-0 rounded-t-xl z-10"> 
+                 <h3 class="text-sm font-bold text-slate-400 uppercase">2. 智能转写画布 (点击差异点决策)</h3> 
+                 <div class="flex gap-4 text-xs"> 
+                     <span class="flex items-center gap-1"><i class="fas fa-check-circle text-green-500"></i> 一致项: 82%</span> 
+                     <span class="flex items-center gap-1"><i class="fas fa-question-circle text-blue-500"></i> 待处理 Diff: 2</span> 
+                 </div> 
+             </div> 
+ 
+             <div class="p-8 text-xl leading-relaxed tracking-wide min-h-[400px]"> 
+                 <span contenteditable="true" class="hover:bg-slate-700/50 p-1 rounded transition outline-none cursor-text">我今天</span> 
+ 
+                 <div class="diff-widget group" id="diff1"> 
+                     <button class="diff-option text-blue-400 font-semibold" onclick="selectOption('diff1', '要告诉大家', this)">要告诉大家</button> 
+                     <span class="text-slate-600">|</span> 
+                     <button class="diff-option text-slate-400" onclick="selectOption('diff1', '要告诉你们', this)">要告诉你们</button> 
+                     <span class="text-slate-600">|</span> 
+                     <input type="text" placeholder="手动修正" class="manual-input text-sm italic w-24 ml-2" oninput="manualEdit('diff1')"> 
+                 </div> 
+ 
+                 <span contenteditable="true" class="hover:bg-slate-700/50 p-1 rounded transition outline-none cursor-text">，现在的时间是</span> 
+ 
+                 <div class="diff-widget group risk-highlight" id="diff2"> 
+                     <button class="diff-option text-red-400 font-bold" onclick="selectOption('diff2', '2024年', this)">2024年</button> 
+                     <span class="text-slate-600">|</span> 
+                     <button class="diff-option text-slate-400" onclick="selectOption('diff2', '2022年', this)">2022年</button> 
+                     <span class="text-slate-600">|</span> 
+                     <input type="text" placeholder="手动修正" class="manual-input text-sm italic w-20 ml-2" oninput="manualEdit('diff2')"> 
+                 </div> 
+ 
+                 <span contenteditable="true" class="hover:bg-slate-700/50 p-1 rounded transition outline-none cursor-text">，我们正在</span> 
+                 
+                 <span contenteditable="true" class="risk-highlight hover:bg-slate-700/50 p-1 rounded transition outline-none cursor-text">努力工作</span> 
+                 
+                 <span contenteditable="true" class="hover:bg-slate-700/50 p-1 rounded transition outline-none cursor-text">，感谢所有人的支持。</span> 
+ 
+                 <div class="mt-12 p-4 border-l-4 border-blue-500 bg-blue-500/10 text-sm text-blue-300 rounded"> 
+                     <strong><i class="fas fa-lightbulb mr-1"></i> 操作贴士：</strong> 
+                     点击蓝色虚框区域切换模型推荐值；红色下划线区域涉及<strong>[时间/敏感风险]</strong>，请务必结合音频仔细核对。 
+                 </div> 
+             </div> 
+ 
+             <div class="p-4 border-t border-slate-700 bg-slate-900/50 rounded-b-xl flex gap-4"> 
+                 <button class="text-xs bg-slate-700 px-3 py-1.5 rounded hover:bg-slate-600">快捷键 1: 选 A</button> 
+                 <button class="text-xs bg-slate-700 px-3 py-1.5 rounded hover:bg-slate-600">快捷键 2: 选 B</button> 
+                 <button class="text-xs bg-slate-700 px-3 py-1.5 rounded hover:bg-slate-600">快捷键 3: 标记 [BGM]</button> 
+                 <button class="text-xs bg-slate-700 px-3 py-1.5 rounded hover:bg-slate-600">快捷键 Space: 局部重听</button> 
+             </div> 
+         </section> 
+     </main> 
+ 
+     <script> 
+         // 模拟波形生成 
+         const waveform = document.getElementById('waveform'); 
+         for (let i = 0; i < 60; i++) { 
+             const bar = document.createElement('div'); 
+             bar.className = 'waveform-bar'; 
+             const h = Math.random() * 40 + 10; 
+             bar.style.height = h + 'px'; 
+             if (i > 20 && i < 40) { // 模拟高噪音段 
+                 bar.style.backgroundColor = '#f59e0b'; 
+                 bar.style.height = (h + 15) + 'px'; 
+             } 
+             waveform.appendChild(bar); 
+         } 
+ 
+         // 定级逻辑 
+         function setGrade(level, btn) { 
+             document.querySelectorAll('.grading-btn').forEach(b => b.classList.remove('active')); 
+             btn.classList.add('active'); 
+         } 
+ 
+         // 选择逻辑 
+         function selectOption(diffId, value, btn) { 
+             const widget = document.getElementById(diffId); 
+             widget.classList.add('selected'); 
+             // 此处可以触发音频回放 
+             console.log(`已选择 ${diffId} 值为: ${value}`); 
+             
+             // 简单反馈：高亮当前选中的按钮 
+             const options = widget.querySelectorAll('.diff-option'); 
+             options.forEach(opt => opt.classList.remove('font-bold', 'text-green-400')); 
+             btn.classList.add('font-bold', 'text-green-400'); 
+         } 
+ 
+         // 手动输入逻辑 
+         function manualEdit(diffId) { 
+             const widget = document.getElementById(diffId); 
+             widget.classList.add('border-dashed', 'border-yellow-500'); 
+         } 
+ 
+         // 模拟播放按钮 
+         const playBtn = document.getElementById('playBtn'); 
+         let isPlaying = false; 
+         playBtn.onclick = () => { 
+             isPlaying = !isPlaying; 
+             playBtn.innerHTML = isPlaying ? '<i class="fas fa-pause fa-xl"></i>' : '<i class="fas fa-play fa-xl"></i>'; 
+         }; 
+     </script> 
+ </body> 
+ </html>
