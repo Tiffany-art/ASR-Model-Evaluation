@@ -11,13 +11,13 @@
          body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: #e2e8f0; } 
          .waveform-bg { background: linear-gradient(90deg, #1e293b 0%, #334155 50%, #1e293b 100%); position: relative; height: 60px; overflow: hidden; } 
          .waveform-bar { width: 3px; background: #3b82f6; margin: 0 1px; border-radius: 2px; transition: height 0.3s ease; } 
-         .diff-widget { display: inline-flex; align-items: center; background: #1e293b; border: 1px solid #3b82f6; border-radius: 6px; padding: 2px 8px; margin: 0 4px; cursor: pointer; transition: all 0.2s; position: relative; top: -2px;} 
-         .diff-widget:hover { border-color: #60a5fa; box-shadow: 0 0 10px rgba(59, 130, 246, 0.3); } 
-         .diff-widget.selected { border-color: #10b981; background: #064e3b; } 
-         .diff-option { padding: 4px 8px; border-radius: 4px; font-size: 0.9rem; margin-right: 4px; } 
-         .diff-option:hover { background: #334155; } 
-         .risk-highlight { background-color: rgba(239, 68, 68, 0.2); border-bottom: 2px solid #ef4444; } 
-         .manual-input { background: #0f172a; border-bottom: 1px solid #3b82f6; outline: none; padding: 0 4px; min-width: 60px; } 
+         .diff-widget { display: inline-flex; flex-direction: column; align-items: flex-start; background: #1e293b; border: 1px solid #3b82f6; border-radius: 6px; padding: 4px; margin: 0 4px; cursor: pointer; transition: all 0.2s; position: relative; top: 10px; vertical-align: top;} 
+        .diff-widget:hover { border-color: #60a5fa; box-shadow: 0 0 10px rgba(59, 130, 246, 0.3); } 
+        .diff-widget.selected { border-color: #10b981; background: #064e3b; } 
+        .diff-option { width: 100%; text-align: left; padding: 4px 8px; border-radius: 4px; font-size: 0.9rem; margin-bottom: 2px; } 
+        .diff-option:hover { background: #334155; } 
+        .risk-highlight { background-color: rgba(239, 68, 68, 0.2); border-bottom: 2px solid #ef4444; } 
+        .manual-input { background: #0f172a; border-bottom: 1px solid #3b82f6; outline: none; padding: 4px; min-width: 80px; width: 100%; margin-top: 2px; } 
          .grading-btn { transition: all 0.2s; } 
          .grading-btn.active { background-color: #f59e0b; border-color: #f59e0b; color: #000; font-weight: bold; } 
      </style> 
@@ -82,33 +82,62 @@
              </div> 
  
              <div class="p-8 text-xl leading-relaxed tracking-wide min-h-[400px]"> 
-                 <span contenteditable="true" class="hover:bg-slate-700/50 p-1 rounded transition outline-none cursor-text">我今天</span> 
- 
-                 <div class="diff-widget group" id="diff1"> 
-                     <button class="diff-option text-blue-400 font-semibold" onclick="selectOption('diff1', '要告诉大家', this)">要告诉大家</button> 
-                     <span class="text-slate-600">|</span> 
-                     <button class="diff-option text-slate-400" onclick="selectOption('diff1', '要告诉你们', this)">要告诉你们</button> 
-                     <span class="text-slate-600">|</span> 
-                     <input type="text" placeholder="手动修正" class="manual-input text-sm italic w-24 ml-2" oninput="manualEdit('diff1')"> 
-                 </div> 
- 
-                 <span contenteditable="true" class="hover:bg-slate-700/50 p-1 rounded transition outline-none cursor-text">，现在的时间是</span> 
- 
-                 <div class="diff-widget group risk-highlight" id="diff2"> 
-                     <button class="diff-option text-red-400 font-bold" onclick="selectOption('diff2', '2024年', this)">2024年</button> 
-                     <span class="text-slate-600">|</span> 
-                     <button class="diff-option text-slate-400" onclick="selectOption('diff2', '2022年', this)">2022年</button> 
-                     <span class="text-slate-600">|</span> 
-                     <input type="text" placeholder="手动修正" class="manual-input text-sm italic w-20 ml-2" oninput="manualEdit('diff2')"> 
-                 </div> 
- 
-                 <span contenteditable="true" class="hover:bg-slate-700/50 p-1 rounded transition outline-none cursor-text">，我们正在</span> 
-                 
-                 <span contenteditable="true" class="risk-highlight hover:bg-slate-700/50 p-1 rounded transition outline-none cursor-text">努力工作</span> 
-                 
-                 <span contenteditable="true" class="hover:bg-slate-700/50 p-1 rounded transition outline-none cursor-text">，感谢所有人的支持。</span> 
- 
-                 <div class="mt-12 p-4 border-l-4 border-blue-500 bg-blue-500/10 text-sm text-blue-300 rounded"> 
+                
+                <!-- 原始文本对照区 (新增) -->
+                <div class="mb-8 p-6 bg-slate-900/50 rounded-lg border border-slate-700/50 relative group/ref">
+                    <div class="absolute -top-3 left-4 bg-slate-800 px-2 text-xs text-slate-400 font-mono border border-slate-700 rounded">
+                        ORIGINAL REFERENCE (Read-only)
+                    </div>
+                    
+                    <span class="text-slate-400">我今天</span>
+
+                    <div class="diff-widget group opacity-75 hover:opacity-100" style="pointer-events: none;">
+                        <button class="diff-option text-blue-400/70 font-semibold">要告诉大家</button>
+                        <button class="diff-option text-slate-500">要告诉你们</button>
+                    </div>
+
+                    <span class="text-slate-400">，现在的时间是</span>
+
+                    <div class="diff-widget group opacity-75 hover:opacity-100" style="pointer-events: none;">
+                        <button class="diff-option text-red-400/70 font-bold">2024年</button>
+                        <button class="diff-option text-slate-500">2022年</button>
+                    </div>
+
+                    <span class="text-slate-400">，我们正在</span>
+                    <span class="risk-highlight text-slate-400">努力工作</span>
+                    <span class="text-slate-400">，感谢所有人的支持。</span>
+                </div>
+
+                <!-- 编辑区 -->
+                <div class="relative">
+                    <div class="absolute -top-6 left-0 text-xs text-blue-400 font-bold uppercase tracking-wider mb-2">
+                        FINAL TRANSCRIPT (EDITABLE)
+                    </div>
+                    
+                    <span contenteditable="true" class="hover:bg-slate-700/50 p-1 rounded transition outline-none cursor-text">我今天</span> 
+    
+                    <div class="diff-widget group" id="diff1"> 
+                        <button class="diff-option text-blue-400 font-semibold" onclick="selectOption('diff1', '要告诉大家', this)">要告诉大家</button> 
+                        <button class="diff-option text-slate-400" onclick="selectOption('diff1', '要告诉你们', this)">要告诉你们</button> 
+                        <input type="text" placeholder="手动修正" class="manual-input text-sm italic w-24 ml-2" oninput="manualEdit('diff1')"> 
+                    </div> 
+    
+                    <span contenteditable="true" class="hover:bg-slate-700/50 p-1 rounded transition outline-none cursor-text">，现在的时间是</span> 
+    
+                    <div class="diff-widget group risk-highlight" id="diff2"> 
+                        <button class="diff-option text-red-400 font-bold" onclick="selectOption('diff2', '2024年', this)">2024年</button> 
+                        <button class="diff-option text-slate-400" onclick="selectOption('diff2', '2022年', this)">2022年</button> 
+                        <input type="text" placeholder="手动修正" class="manual-input text-sm italic w-20 ml-2" oninput="manualEdit('diff2')"> 
+                    </div> 
+    
+                    <span contenteditable="true" class="hover:bg-slate-700/50 p-1 rounded transition outline-none cursor-text">，我们正在</span> 
+                    
+                    <span contenteditable="true" class="risk-highlight hover:bg-slate-700/50 p-1 rounded transition outline-none cursor-text">努力工作</span> 
+                    
+                    <span contenteditable="true" class="hover:bg-slate-700/50 p-1 rounded transition outline-none cursor-text">，感谢所有人的支持。</span> 
+                </div>
+
+                <div class="mt-12 p-4 border-l-4 border-blue-500 bg-blue-500/10 text-sm text-blue-300 rounded"> 
                      <strong><i class="fas fa-lightbulb mr-1"></i> 操作贴士：</strong> 
                      点击蓝色虚框区域切换模型推荐值；红色下划线区域涉及<strong>[时间/敏感风险]</strong>，请务必结合音频仔细核对。 
                  </div> 
